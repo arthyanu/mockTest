@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Placement Mock Test Portal | KCET</title>
+  <link rel="icon" href="assets/logo.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="masthead">
+    <img src="assets/logo.png" alt="Kamaraj College of Engineering &amp; Technology, An Autonomous Institution, Virudhunagar" class="college-logo">
+  </header>
+  <nav class="topbar">
+    <div class="portal-title" id="siteTitle">Placement Mock Test Portal</div>
+    <div class="user" id="userBox" hidden>
+      <span id="userRole" class="role-chip"></span>
+      <span id="userName"></span>
+      <button class="btn ghost small" id="logoutBtn">Log out</button>
+    </div>
+  </nav>
+  <div id="configBanner" class="banner" hidden>
+    The site is not connected to the Google Sheet yet. Paste your Apps Script Web App URL into <b>config.js</b> (see README).
+  </div>
+
+  <main>
+    <!-- ========================= LOGIN ========================= -->
+    <section id="view-login" class="view">
+      <div class="card login-card">
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-role="student" role="tab" aria-selected="true">Student</button>
+          <button class="tab" data-role="faculty" role="tab" aria-selected="false">Faculty</button>
+        </div>
+        <h1 id="loginHeading">Student login</h1>
+        <p class="muted" id="loginHint">Use the roll number and password given by your faculty.</p>
+        <form id="loginForm" autocomplete="on">
+          <label><span id="idLabel">Roll number</span>
+            <input id="loginId" required autocomplete="username" placeholder="e.g. 22IT001">
+          </label>
+          <label>Password
+            <input id="password" type="password" required autocomplete="current-password">
+          </label>
+          <p class="error" id="loginError" role="alert"></p>
+          <button class="btn primary block" id="loginBtn" type="submit">Log in</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ===================== STUDENT: TESTS ===================== -->
+    <section id="view-s-dashboard" class="view" hidden>
+      <div class="page-head">
+        <div><h1>My tests</h1><p class="muted" id="welcomeText"></p></div>
+        <button class="btn ghost" id="sRefresh">Refresh</button>
+      </div>
+      <div id="testList" class="test-grid"></div>
+    </section>
+
+    <!-- ================== STUDENT: INSTRUCTIONS ================= -->
+    <section id="view-s-instructions" class="view" hidden>
+      <div class="card narrow">
+        <h1 id="instTitle"></h1>
+        <p class="muted" id="instDesc"></p>
+        <div class="facts" id="instFacts"></div>
+        <h3>Instructions</h3>
+        <ul class="rules">
+          <li>The test opens in <b>full-screen mode</b>. Stay in full screen until you submit.</li>
+          <li>Leaving full screen or switching to another tab or window is a <b>violation</b> and is reported to your faculty.</li>
+          <li id="violationRule" hidden></li>
+          <li>The timer keeps running even if you refresh the page or lose your connection.</li>
+          <li>The test is submitted automatically when the time runs out.</li>
+          <li>You can move between questions and change answers any time before you submit. Use <b>Mark for review</b> to flag questions to revisit. Answers on marked questions still count.</li>
+          <li>Copying, pasting and right-clicking are disabled during the test.</li>
+          <li>You can attempt this test only once. Correct answers are not shown after the test.</li>
+        </ul>
+        <label class="check"><input type="checkbox" id="agree"> I have read and understood the instructions</label>
+        <p class="error" id="instError" role="alert"></p>
+        <div class="row">
+          <button class="btn ghost" id="instBack">Back</button>
+          <button class="btn primary" id="startBtn" disabled>Start test in full screen</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= STUDENT: TEST ===================== -->
+    <section id="view-test" class="view" hidden>
+      <div class="test-head">
+        <img src="assets/logo.png" alt="KCET" class="test-logo">
+        <div class="test-head-mid">
+          <h2 id="testTitle"></h2>
+          <span class="muted small-text" id="testMeta"></span>
+        </div>
+        <div class="timer" id="timer" aria-live="polite">--:--</div>
+      </div>
+      <div class="sections" id="sections"></div>
+      <div class="test-layout">
+        <div class="card q-card">
+          <div class="q-top">
+            <span class="q-num" id="qNum"></span>
+            <span class="tag" id="qTopic"></span>
+            <span class="muted small-text" id="qMarks"></span>
+          </div>
+          <div class="q-text" id="qText"></div>
+          <div class="options" id="qOptions" role="radiogroup"></div>
+          <div class="q-actions">
+            <button class="btn ghost" id="prevBtn">← Previous</button>
+            <button class="btn ghost" id="clearBtn">Clear answer</button>
+            <button class="btn warn" id="markBtn">Mark for review</button>
+            <button class="btn primary" id="nextBtn">Save &amp; next →</button>
+          </div>
+        </div>
+        <aside class="card palette-card">
+          <h3>Question palette</h3>
+          <div class="palette" id="palette"></div>
+          <div class="legend">
+            <span><i class="dot answered"></i>Answered</span>
+            <span><i class="dot visited"></i>Not answered</span>
+            <span><i class="dot marked"></i>Marked</span>
+            <span><i class="dot"></i>Not visited</span>
+          </div>
+          <div class="counts" id="counts"></div>
+          <div class="violations" id="violationInfo"></div>
+          <button class="btn danger block" id="submitBtn">Submit test</button>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ====================== STUDENT: DONE ====================== -->
+    <section id="view-s-done" class="view" hidden>
+      <div class="card narrow center">
+        <div class="tick">✓</div>
+        <h1>Test submitted</h1>
+        <p class="muted" id="doneText"></p>
+        <div id="doneScore" hidden>
+          <div class="facts" id="doneFacts"></div>
+          <h3>Section-wise performance</h3>
+          <table class="table" id="doneTopics"></table>
+        </div>
+        <div class="row center-row"><button class="btn primary" id="doneBack">Back to my tests</button></div>
+      </div>
+    </section>
+
+    <!-- ===================== FACULTY: TESTS ===================== -->
+    <section id="view-f-dashboard" class="view" hidden>
+      <div class="page-head">
+        <div><h1>Scheduled tests</h1><p class="muted">Schedule mock tests, follow them live and analyse the results.</p></div>
+        <div class="row tight">
+          <button class="btn ghost" id="fRefresh">Refresh</button>
+          <button class="btn primary" id="fNewTest">+ Schedule new test</button>
+        </div>
+      </div>
+      <div class="card table-card">
+        <table class="table" id="fTestTable"></table>
+      </div>
+    </section>
+
+    <!-- ================== FACULTY: SCHEDULE FORM ================= -->
+    <section id="view-f-form" class="view" hidden>
+      <form class="card" id="testForm">
+        <h1 id="formTitle">Schedule a test</h1>
+        <div class="form-grid">
+          <label class="span2">Test title <input id="tfTitle" required maxlength="120" placeholder="e.g. Placement Mock Test 2"></label>
+          <label class="span2">Description <input id="tfDesc" maxlength="250" placeholder="Shown to students (optional)"></label>
+          <label>Start date &amp; time <input id="tfStart" type="datetime-local" required></label>
+          <label>End date &amp; time <input id="tfEnd" type="datetime-local" required></label>
+          <label>Duration (minutes) <input id="tfDuration" type="number" min="1" max="600" required value="90"></label>
+          <label>Question bank <select id="tfBank"></select></label>
+        </div>
+
+        <h3>Who can take it</h3>
+        <div class="chips" id="tfBatches"></div>
+        <p class="muted small-text">Select no batch to allow all students.</p>
+
+        <h3>Question paper</h3>
+        <p class="muted small-text">Enter how many questions to take from each section and level. If you ask for fewer than the bank has, each student gets a different random selection.</p>
+        <div class="table-card"><table class="table pattern" id="tfPattern"></table></div>
+
+        <h3>Rules</h3>
+        <div class="form-grid">
+          <label>Negative mark per wrong answer <input id="tfNeg" type="number" min="0" step="0.25" value="0"></label>
+          <label>Pass mark (%) <input id="tfPass" type="number" min="0" max="100" value="50"></label>
+          <label>Auto-submit after this many violations <input id="tfViol" type="number" min="0" value="0">
+            <span class="hint">0 = only record violations, never auto-submit</span></label>
+          <div class="checks">
+            <label class="check"><input type="checkbox" id="tfShuffle" checked> Shuffle question order within each section</label>
+            <label class="check"><input type="checkbox" id="tfShowScore"> Show students their score after submitting (answers are never shown)</label>
+            <label class="check"><input type="checkbox" id="tfActive" checked> Published (students can see this test)</label>
+          </div>
+        </div>
+        <p class="error" id="formError" role="alert"></p>
+        <div class="row">
+          <button class="btn ghost" type="button" id="formCancel">Cancel</button>
+          <button class="btn primary" type="submit" id="formSave">Save test</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ================= FACULTY: RESULTS & ANALYSIS ============== -->
+    <section id="view-f-results" class="view" hidden>
+      <div class="page-head">
+        <div><h1 id="rTitle"></h1><p class="muted" id="rMeta"></p></div>
+        <div class="row tight no-print">
+          <button class="btn ghost" id="rBack">← All tests</button>
+          <button class="btn ghost" id="rRefresh">Refresh</button>
+          <button class="btn ghost" id="rPrint">Print</button>
+          <button class="btn primary" id="rExport">Export to Excel (CSV)</button>
+        </div>
+      </div>
+      <div class="facts big" id="rSummary"></div>
+      <div class="grid2">
+        <div class="card"><h3 class="first">Score distribution</h3><div class="hist" id="rHist"></div></div>
+        <div class="card"><h3 class="first">Section-wise accuracy</h3><div class="bars" id="rTopics"></div></div>
+      </div>
+      <div class="grid2">
+        <div class="card"><h3 class="first">Difficulty-wise accuracy</h3><div class="bars" id="rDiff"></div></div>
+        <div class="card"><h3 class="first">Top performers</h3><table class="table" id="rTop"></table></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h3 class="first">Question-wise analysis</h3>
+          <div class="row tight no-print">
+            <label class="check" style="margin:0"><input type="checkbox" id="qAll"> Show all</label>
+            <select id="qFilter">
+              <option value="hard">Lowest accuracy first</option>
+              <option value="easy">Highest accuracy first</option>
+              <option value="order">Question ID order</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-card"><table class="table" id="rQuestions"></table></div>
+        <p class="muted small-text" id="qMore"></p>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h3 class="first">Students</h3>
+          <div class="row tight no-print">
+            <input id="sSearch" placeholder="Search name / roll no">
+            <select id="sBatch"><option value="">All batches</option></select>
+            <select id="sStatus">
+              <option value="">All statuses</option>
+              <option>Submitted</option><option>In progress</option><option>Absent</option>
+              <option>Pass</option><option>Fail</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-card"><table class="table" id="rStudents"></table></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div>© <span id="year">2026</span> Dr. R. Arthy, Associate Professor, Department of Information Technology</div>
+    <div class="muted">Kamaraj College of Engineering &amp; Technology, Virudhunagar</div>
+  </footer>
+
+  <!-- overlays -->
+  <div class="fs-guard" id="fsGuard" hidden>
+    <div class="card fs-box">
+      <h2 id="fsTitle">Full-screen mode required</h2>
+      <p id="fsText"></p>
+      <button class="btn primary" id="fsBtn">Return to full screen</button>
+    </div>
+  </div>
+  <div class="modal" id="modal" hidden>
+    <div class="modal-box card">
+      <h3 id="modalTitle"></h3>
+      <div id="modalBody"></div>
+      <div class="row">
+        <button class="btn ghost" id="modalCancel">Cancel</button>
+        <button class="btn danger" id="modalOk">OK</button>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast" hidden></div>
+  <div class="loader" id="loader" hidden><div class="spinner"></div><span id="loaderText">Please wait…</span></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
